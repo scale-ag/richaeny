@@ -1,0 +1,10 @@
+{
+  "customer_id": "8884164349",
+  "account_name": "Dra. Richaeny Clínica",
+  "timezone": "America/Sao_Paulo",
+  "currency": "BRL",
+  "data_start": "2026-09-01",
+  "api_version": "v25",
+  "reprocess_days": 28,
+  "refresh_minutes": 10
+}

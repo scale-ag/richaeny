@@ -1,0 +1,34 @@
+{
+  "client": "Dra. Richaeny",
+  "account_id": "1418140039288551",
+  "account_name": "C.A Richaeny Ferreiraa (Em uso)",
+  "business_id": "441269566353465",
+  "timezone": "America/Sao_Paulo",
+  "currency": "BRL",
+  "data_start": "2026-09-01",
+  "api_version": "v25.0",
+  "reprocess_days": 28,
+  "window_days": 7,
+  "refresh_minutes": 10,
+  "base_path": "/richaeny/",
+  "tax": {
+    "factor": 1.1385,
+    "enabled_by_default": true,
+    "label": "Padrão Scale · +13,85%",
+    "basis": "Mesmo fator da referência PRC; aplicado uma única vez ao gasto bruto. Não substitui a nota fiscal."
+  },
+  "attribution": {
+    "use_unified_attribution_setting": true,
+    "action_report_time": "impression"
+  },
+  "campaigns": {
+    "120252152353350402": {
+      "expected_destination": [
+        "UNDEFINED"
+      ],
+      "funnel": "leads",
+      "region": ""
+    }
+  },
+  "validation": {}
+}
