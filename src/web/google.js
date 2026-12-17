@@ -50,7 +50,7 @@ function render(){
  notices($('banner'),messages);
  const main=clear($('main'));
  const foot=()=>pageFoot('Agenda de produção a cada 10 min pelo GitHub Actions. Somente leitura do Google Ads. Agência Scale.');
- if(pending){main.append(secTitle('Google Ads'),h('div',{class:'card empty-panel'},h('h3',null,'Google Ads em configuração'),h('p',null,'Acesso à conta 964-029-2280 já identificado. Os dados aparecerão após a validação da coleta automática.')),foot());return;}
+ if(pending){main.append(secTitle('Google Ads'),h('div',{class:'card empty-panel'},h('h3',null,'Google Ads em configuração'),h('p',null,'Acesso à conta 888-416-4349 já identificado. Os dados aparecerão após a validação da coleta automática.')),foot());return;}
  if(state.until<snapshot.coverage.since||state.since>snapshot.coverage.until){main.append(secTitle('Google Ads'),h('div',{class:'card empty-panel'},h('h3',null,'Período sem coleta'),h('p',null,'Selecione datas dentro da cobertura disponível. Ausência de coleta não significa gasto ou resultado zero.')),foot());return;}
  const selected=googleFilter(state.adgroup?snapshot.adgroups:snapshot.campaigns,state),m=googleMetrics(selected);
  const pct=n=>n===null?'—':number(n)+'%';
