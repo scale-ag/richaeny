@@ -1,6 +1,6 @@
 import {readAddress,syncLink,crossLink} from './shared/address.js';
 import {h,clear} from './dom.js';
-import {checkVersion} from './version.js';
+import {watchPublication,dataFile} from './version.js';
 import {VIEWS,csvCell} from './shared/model.js';
 import {googleMetrics,googleFilter,googleGroups,validateGoogleSnapshot,googleKeywordRows} from './shared/google-model.js';
 import {presetRange,dateInTimeZone,formatDateBR,formatDateTimeBR,weekdayBR,isIsoDate,eachDay} from './shared/dates.js';
@@ -35,7 +35,7 @@ function render(){
  const bar=clear($('topbar'));
  bar.append(h('button',{type:'button',class:'ham','aria-label':'Abrir menu',onClick:()=>document.body.classList.toggle('nav-open')},'☰'),h('h1',{class:'ptitle'},'Google Ads'),h('span',{class:'sep'}));
  bar.append(periodPicker({preset:state.preset,since:state.since,until:state.until,min:snapshot.coverage?.since,max:dateInTimeZone(new Date(),config.timezone),onPreset:v=>{state.preset=v;state.keyword='';range();update();},onCustom:(since,until)=>{if(!isIsoDate(since)||!isIsoDate(until))return;state.preset='custom';state.keyword='';state.since=since<=until?since:until;state.until=since<=until?until:since;update();}}));
- bar.append(btn('Remover filtros',()=>{Object.assign(state,{preset:'this_month',campaign:'',adgroup:'',keyword:'',keywordMode:'period'});range();update();}),h('span',{class:'sep'}),btn('◐ Tema',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';render();}),h('span',{class:'spacer'}),updatedLabel('Última coleta Google:',snapshot.generated_at?formatDateTimeBR(snapshot.generated_at)+' (Brasília)':'aguardando conexão'),btn('↻ Atualizar dados',()=>load(true),'primary'));
+ bar.append(btn('Remover filtros',()=>{Object.assign(state,{preset:'this_month',campaign:'',adgroup:'',keyword:'',keywordMode:'period'});range();update();}),h('span',{class:'sep'}),btn('◐ Tema',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';render();}),h('span',{class:'spacer'}),updatedLabel('Última coleta Google:',snapshot.generated_at?formatDateTimeBR(snapshot.generated_at)+' (Brasília)':'aguardando conexão'),btn('↻ Atualizar agora',checkNow,'primary'));
  const filters=clear($('filters'));
  const campaigns=[...new Map(periodCampaigns.map(r=>[r.campaign_id,r.campaign_name])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  filters.append(select('Campanha',[['','Todas'],...campaigns],state.campaign,v=>{state.campaign=v;state.adgroup='';state.keyword='';update();}));
@@ -49,7 +49,7 @@ function render(){
  if(!pending&&state.since>=snapshot.coverage.since&&state.until<=snapshot.coverage.until&&!snapshot.campaigns.some(r=>r.date>=state.since&&r.date<=state.until))messages.push('Coleta concluída. O Google Ads não registrou veiculação neste período.');
  notices($('banner'),messages);
  const main=clear($('main'));
- const foot=()=>pageFoot('Agenda de produção a cada 10 min pelo GitHub Actions. Somente leitura do Google Ads. Agência Scale.');
+ const foot=()=>pageFoot('Coleta automática a cada 10 min, sujeita ao tempo de processamento. Somente leitura do Google Ads. Agência Scale.');
  if(pending){main.append(secTitle('Google Ads'),h('div',{class:'card empty-panel'},h('h3',null,'Google Ads em configuração'),h('p',null,'Acesso à conta 888-416-4349 já identificado. Os dados aparecerão após a validação da coleta automática.')),foot());return;}
  if(state.until<snapshot.coverage.since||state.since>snapshot.coverage.until){main.append(secTitle('Google Ads'),h('div',{class:'card empty-panel'},h('h3',null,'Período sem coleta'),h('p',null,'Selecione datas dentro da cobertura disponível. Ausência de coleta não significa gasto ou resultado zero.')),foot());return;}
  const selected=googleFilter(state.adgroup?snapshot.adgroups:snapshot.campaigns,state),m=googleMetrics(selected);
@@ -91,7 +91,8 @@ function render(){
 }
 function exportCsv(){const rows=googleFilter(state.adgroup?snapshot.adgroups:snapshot.campaigns,state);const data=[['Data','ID campanha','Campanha','ID grupo','Grupo','Gasto','Cliques','Conversões','CPA','CPC','Impressões'],...rows.map(r=>{const m=googleMetrics([r]);return[r.date,r.campaign_id,r.campaign_name,r.ad_group_id,r.ad_group_name,m.spend,m.clicks,m.conversions,m.cpa,m.cpc,m.impressions];})];const url=URL.createObjectURL(new Blob(['\uFEFF'+data.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));h('a',{href:url,download:`richaeny-google-${state.since}-${state.until}.csv`}).click();URL.revokeObjectURL(url);}
 function readHash(){Object.assign(state,{preset:'this_month',since:'',until:'',campaign:'',adgroup:'',keyword:'',keywordMode:'period'});const q=readAddress(location.hash);for(const key of ['preset','since','until','campaign','adgroup','keyword','keywordMode'])if(q.has(key))state[key]=q.get(key);state.tax=q.get('tax')!=='false';if(!['period','active','all'].includes(state.keywordMode))state.keywordMode='period';if(!['today','yesterday','rolling_7','this_month','previous_month','all','custom'].includes(state.preset))state.preset='this_month';if(state.preset==='custom'&&(!isIsoDate(state.since)||!isIsoDate(state.until)||state.since>state.until))state.preset='this_month';range();}
-async function load(refresh=false){try{if(refresh&&await checkVersion())return;const json=async p=>{const r=await fetch(new URL(p,import.meta.url),{cache:'no-store'});if(!r.ok)throw Error('Dados Google indisponíveis');return r.json();};const [c,s]=await Promise.all([json('./data/google-config.json'),json('./data/google.json')]);validateGoogleSnapshot(s,c);config=c;snapshot=s;if(!refresh)readHash();if(refresh&&state.preset!=='custom')range();render();}catch(e){$('banner').textContent=snapshot?'Não foi possível atualizar o Google. A última visualização foi preservada.':e.message;}}
+async function load(refresh=false){try{const json=dataFile;const [c,s]=await Promise.all([json('./data/google-config.json'),json('./data/google.json')]);validateGoogleSnapshot(s,c);if(snapshot?.generated_at&&Date.parse(s.generated_at)<Date.parse(snapshot.generated_at))return;config=c;snapshot=s;if(!refresh)readHash();if(refresh&&state.preset!=='custom')range();render();}catch(e){$('banner').textContent=snapshot?'Não foi possível atualizar o Google. A última visualização foi preservada.':e.message;}}
 // Link compartilhado, voltar/avançar do navegador: relê período e filtros do endereço.
 window.addEventListener('hashchange',()=>{if(!config)return;readHash();render();});
-load();setInterval(()=>load(true),600000);
+const checkNow=watchPublication('google',()=>snapshot?.generated_at,load);
+load();
